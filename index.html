@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="BR MEI DAS &amp; Limit Check — calculate Brazil's R$ 81,000 MEI revenue cap (prorated by opening month), 20% excess trigger, and monthly DAS-MEI offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BR MEI DAS &amp; Limit Check">
+  <meta property="og:description" content="Check Brazil's MEI proportional R$ 81,000 limit, 20% excess retroactive trigger, and monthly DAS-MEI offline.">
+  <title>BR MEI DAS &amp; Limit Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">BR MEI DAS &amp; Limit</strong>
+          <span class="region-badge" data-text="regionBadge">BR Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabelSafe">Remaining MEI revenue headroom</span>
+        <span id="statusPill" class="status-pill" data-status="safe">Within MEI cap</span>
+      </div>
+      <div class="hero-metric">
+        <output id="headroomValue" dir="ltr">R$ 29,000</output>
+        <span id="limitSub" class="sub-metric"></span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="limitSvg" viewBox="0 0 640 86" role="img" aria-label="MEI revenue limit and 20% excess gauge"></svg>
+      </div>
+      <div class="hero-foot-grid">
+        <div class="foot-item">
+          <span id="capFootLabel" class="muted">Proportional cap (12 mo)</span>
+          <strong id="capVal" class="num" dir="ltr">R$ 81,000</strong>
+        </div>
+        <div class="foot-item">
+          <span class="muted" data-text="triggerFootLabel">20% trigger</span>
+          <strong id="triggerVal" class="num" dir="ltr">R$ 97,200</strong>
+        </div>
+        <div class="foot-item">
+          <span id="dasFootLabel" class="muted">Monthly DAS (2026)</span>
+          <strong id="dasVal" class="num accent-text" dir="ltr">R$ 86.05</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="activityLabel">MEI activity (ICMS / ISS)</span>
+        <div class="act-grid" role="group">
+          <button type="button" class="seg-btn" data-activity="commerce">
+            <strong data-text="actCommerce">Commerce / Ind.</strong>
+            <small data-text="actCommerceSub">INSS + R$ 1 ICMS</small>
+          </button>
+          <button type="button" class="seg-btn" data-activity="services">
+            <strong data-text="actServices">Services</strong>
+            <small data-text="actServicesSub">INSS + R$ 5 ISS</small>
+          </button>
+          <button type="button" class="seg-btn" data-activity="both">
+            <strong data-text="actBoth">Mixed (Both)</strong>
+            <small data-text="actBothSub">INSS + R$ 6 ICMS/ISS</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="openingMonth" class="label" data-text="openingLabel">CNPJ opening period</label>
+        <select id="openingMonth">
+          <option value="0" data-text="openPrior">Prior year or Jan (12 mo · R$ 81,000)</option>
+          <option value="2" data-text="openM2">Opened Feb (11 mo · R$ 74,250)</option>
+          <option value="3" data-text="openM3">Opened Mar (10 mo · R$ 67,500)</option>
+          <option value="4" data-text="openM4">Opened Apr (9 mo · R$ 60,750)</option>
+          <option value="5" data-text="openM5">Opened May (8 mo · R$ 54,000)</option>
+          <option value="6" data-text="openM6">Opened Jun (7 mo · R$ 47,250)</option>
+          <option value="7" data-text="openM7">Opened Jul (6 mo · R$ 40,500)</option>
+          <option value="8" data-text="openM8">Opened Aug (5 mo · R$ 33,750)</option>
+          <option value="9" data-text="openM9">Opened Sep (4 mo · R$ 27,000)</option>
+          <option value="10" data-text="openM10">Opened Oct (3 mo · R$ 20,250)</option>
+          <option value="11" data-text="openM11">Opened Nov (2 mo · R$ 13,500)</option>
+          <option value="12" data-text="openM12">Opened Dec (1 mo · R$ 6,750)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="ytd" class="label" data-text="ytdLabel">YTD gross revenue (BRL)</label>
+        <div class="stepper">
+          <button id="ytdDown" type="button" aria-label="-1000">−1k</button>
+          <input id="ytd" type="number" inputmode="decimal" min="0" max="300000" step="500" value="52000">
+          <button id="ytdUp" type="button" aria-label="+1000">+1k</button>
+        </div>
+        <input id="ytdRange" type="range" min="0" max="120000" step="500" value="52000" aria-label="YTD gross revenue slider">
+        <small id="ytdPct" class="muted num"></small>
+      </div>
+    </section>
+
+    <section class="card summary-card">
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdDasLabel">Monthly DAS-MEI</span>
+          <strong id="bdDas" class="num accent-text" dir="ltr">R$ 86.05</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdCapLabel">Proportional cap</span>
+          <strong id="bdCap" class="num" dir="ltr">R$ 81,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTriggerLabel">20% trigger (120%)</span>
+          <strong id="bdTrigger" class="num" dir="ltr">R$ 97,200</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdActionLabel">Regime impact</span>
+          <strong id="bdAction">—</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; MEI Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="yearHeading">Salário Mínimo Reference Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-year="2026" data-text="year2026">2026 (R$ 1,621 · INSS 5% = R$ 81.05)</button>
+        <button type="button" class="rule-btn" data-tax-year="2025" data-text="year2025">2025 (R$ 1,518 · INSS 5% = R$ 75.90)</button>
+      </div>
+      <p data-text="dasRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="br-mei-das.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=br-mei-das&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
