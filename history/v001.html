@@ -1,0 +1,1487 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="BR MEI DAS &amp; Limit Check — calculate Brazil's R$ 81,000 MEI revenue cap (prorated by opening month), 20% excess trigger, and monthly DAS-MEI offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BR MEI DAS &amp; Limit Check">
+  <meta property="og:description" content="Check Brazil's MEI proportional R$ 81,000 limit, 20% excess retroactive trigger, and monthly DAS-MEI offline.">
+  <title>BR MEI DAS &amp; Limit Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+#openingMonth {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="near"],
+.status-pill[data-status="excess20"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="retroactive"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#headroomValue {
+  font-size: clamp(2rem, 7vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#limitSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-foot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.foot-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.foot-item strong {
+  font-size: 0.96rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.act-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 0.92rem;
+}
+
+.seg-btn small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 52px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .act-grid { grid-template-columns: 1fr }
+  .hero-foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin: 12px 0 6px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">BR MEI DAS &amp; Limit</strong>
+          <span class="region-badge" data-text="regionBadge">BR Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabelSafe">Remaining MEI revenue headroom</span>
+        <span id="statusPill" class="status-pill" data-status="safe">Within MEI cap</span>
+      </div>
+      <div class="hero-metric">
+        <output id="headroomValue" dir="ltr">R$ 29,000</output>
+        <span id="limitSub" class="sub-metric"></span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="limitSvg" viewBox="0 0 640 86" role="img" aria-label="MEI revenue limit and 20% excess gauge"></svg>
+      </div>
+      <div class="hero-foot-grid">
+        <div class="foot-item">
+          <span id="capFootLabel" class="muted">Proportional cap (12 mo)</span>
+          <strong id="capVal" class="num" dir="ltr">R$ 81,000</strong>
+        </div>
+        <div class="foot-item">
+          <span class="muted" data-text="triggerFootLabel">20% trigger</span>
+          <strong id="triggerVal" class="num" dir="ltr">R$ 97,200</strong>
+        </div>
+        <div class="foot-item">
+          <span id="dasFootLabel" class="muted">Monthly DAS (2026)</span>
+          <strong id="dasVal" class="num accent-text" dir="ltr">R$ 86.05</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="activityLabel">MEI activity (ICMS / ISS)</span>
+        <div class="act-grid" role="group">
+          <button type="button" class="seg-btn" data-activity="commerce">
+            <strong data-text="actCommerce">Commerce / Ind.</strong>
+            <small data-text="actCommerceSub">INSS + R$ 1 ICMS</small>
+          </button>
+          <button type="button" class="seg-btn" data-activity="services">
+            <strong data-text="actServices">Services</strong>
+            <small data-text="actServicesSub">INSS + R$ 5 ISS</small>
+          </button>
+          <button type="button" class="seg-btn" data-activity="both">
+            <strong data-text="actBoth">Mixed (Both)</strong>
+            <small data-text="actBothSub">INSS + R$ 6 ICMS/ISS</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="openingMonth" class="label" data-text="openingLabel">CNPJ opening period</label>
+        <select id="openingMonth">
+          <option value="0" data-text="openPrior">Prior year or Jan (12 mo · R$ 81,000)</option>
+          <option value="2" data-text="openM2">Opened Feb (11 mo · R$ 74,250)</option>
+          <option value="3" data-text="openM3">Opened Mar (10 mo · R$ 67,500)</option>
+          <option value="4" data-text="openM4">Opened Apr (9 mo · R$ 60,750)</option>
+          <option value="5" data-text="openM5">Opened May (8 mo · R$ 54,000)</option>
+          <option value="6" data-text="openM6">Opened Jun (7 mo · R$ 47,250)</option>
+          <option value="7" data-text="openM7">Opened Jul (6 mo · R$ 40,500)</option>
+          <option value="8" data-text="openM8">Opened Aug (5 mo · R$ 33,750)</option>
+          <option value="9" data-text="openM9">Opened Sep (4 mo · R$ 27,000)</option>
+          <option value="10" data-text="openM10">Opened Oct (3 mo · R$ 20,250)</option>
+          <option value="11" data-text="openM11">Opened Nov (2 mo · R$ 13,500)</option>
+          <option value="12" data-text="openM12">Opened Dec (1 mo · R$ 6,750)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="ytd" class="label" data-text="ytdLabel">YTD gross revenue (BRL)</label>
+        <div class="stepper">
+          <button id="ytdDown" type="button" aria-label="-1000">−1k</button>
+          <input id="ytd" type="number" inputmode="decimal" min="0" max="300000" step="500" value="52000">
+          <button id="ytdUp" type="button" aria-label="+1000">+1k</button>
+        </div>
+        <input id="ytdRange" type="range" min="0" max="120000" step="500" value="52000" aria-label="YTD gross revenue slider">
+        <small id="ytdPct" class="muted num"></small>
+      </div>
+    </section>
+
+    <section class="card summary-card">
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdDasLabel">Monthly DAS-MEI</span>
+          <strong id="bdDas" class="num accent-text" dir="ltr">R$ 86.05</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdCapLabel">Proportional cap</span>
+          <strong id="bdCap" class="num" dir="ltr">R$ 81,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTriggerLabel">20% trigger (120%)</span>
+          <strong id="bdTrigger" class="num" dir="ltr">R$ 97,200</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdActionLabel">Regime impact</span>
+          <strong id="bdAction">—</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; MEI Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="yearHeading">Salário Mínimo Reference Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-year="2026" data-text="year2026">2026 (R$ 1,621 · INSS 5% = R$ 81.05)</button>
+        <button type="button" class="rule-btn" data-tax-year="2025" data-text="year2025">2025 (R$ 1,518 · INSS 5% = R$ 75.90)</button>
+      </div>
+      <p data-text="dasRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=br-mei-das&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Brazil-specific app: UI supports Portuguese (pt) + English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "BR MEI DAS & Limit",
+    "regionBadge": "BR Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & MEI Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabelSafe": "Remaining MEI revenue headroom",
+    "heroLabelOver": "Over proportional MEI cap by",
+    "subSafe": "20% retroactive trigger: {trigger} ({buffer} away)",
+    "subExcess20": "Within 20% tolerance (+{pct}%). Desenquadramento next Jan 1 + DAS complementar; {buffer} below retroactive trigger.",
+    "subRetroactive": "Exceeded 20% tolerance (+{pct}%). Retroactive desenquadramento to Jan 1 / opening month under Simples Nacional (ME).",
+    "statusSafe": "Within MEI cap",
+    "statusNear": "Approaching cap (≥85%)",
+    "statusExcess20": "≤20% excess (next year)",
+    "statusRetroactive": ">20% excess (retroactive!)",
+    "capFootLabel": "Proportional cap ({m} mo)",
+    "triggerFootLabel": "20% trigger",
+    "dasFootLabel": "Monthly DAS ({y})",
+    "activityLabel": "MEI activity (ICMS / ISS)",
+    "actCommerce": "Commerce / Ind.",
+    "actCommerceSub": "INSS + R$ 1 ICMS",
+    "actServices": "Services",
+    "actServicesSub": "INSS + R$ 5 ISS",
+    "actBoth": "Mixed (Both)",
+    "actBothSub": "INSS + R$ 6 ICMS/ISS",
+    "openingLabel": "CNPJ opening period",
+    "openPrior": "Prior year or Jan (12 mo · R$ 81,000)",
+    "openM2": "Opened Feb (11 mo · R$ 74,250)",
+    "openM3": "Opened Mar (10 mo · R$ 67,500)",
+    "openM4": "Opened Apr (9 mo · R$ 60,750)",
+    "openM5": "Opened May (8 mo · R$ 54,000)",
+    "openM6": "Opened Jun (7 mo · R$ 47,250)",
+    "openM7": "Opened Jul (6 mo · R$ 40,500)",
+    "openM8": "Opened Aug (5 mo · R$ 33,750)",
+    "openM9": "Opened Sep (4 mo · R$ 27,000)",
+    "openM10": "Opened Oct (3 mo · R$ 20,250)",
+    "openM11": "Opened Nov (2 mo · R$ 13,500)",
+    "openM12": "Opened Dec (1 mo · R$ 6,750)",
+    "ytdLabel": "YTD gross revenue (BRL)",
+    "ytdPctText": "{pct}% of proportional cap (R$ 6,750/mo avg)",
+    "bdDasLabel": "Monthly DAS-MEI",
+    "bdCapLabel": "Proportional cap",
+    "bdTriggerLabel": "20% trigger (120%)",
+    "bdActionLabel": "Regime impact",
+    "actionOk": "Keep paying DAS (due 20th)",
+    "actionWarn": "Monitor invoices closely",
+    "actionNextYear": "DAS complementar + ME next yr",
+    "actionRetro": "Retroactive ME + Selic",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Brazil 2025–2026 MEI rules). Not official tax, legal, or accounting advice.",
+    "yearHeading": "Salário Mínimo Reference Year",
+    "year2026": "2026 (R$ 1,621 · INSS 5% = R$ 81.05)",
+    "year2025": "2025 (R$ 1,518 · INSS 5% = R$ 75.90)",
+    "dasRuleNote": "Monthly DAS-MEI = 5% of Salário Mínimo (INSS) + R$ 1.00 ICMS (commerce/industry) and/or R$ 5.00 ISS (services), due on the 20th of the next month via PGMEI or App MEI. (MEI Caminhoneiro has a separate 12% INSS and R$ 251,600 cap.)",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Brazil MEI rules (BR, Complementary Law 123/2006). Annual limit is R$ 81,000 (R$ 6,750/month prorated by CNPJ opening month in the first year). Exceeding by up to 20% triggers next-year desenquadramento plus a supplementary DAS; exceeding by more than 20% triggers retroactive desenquadramento back to January 1 (or opening month) with Simples Nacional recalculation and Selic interest. Local estimate only — confirm with your accountant or Portal do Empreendedor.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "BR MEI DAS & Limit Check ({year})\nActivity: {activity} · Monthly DAS: {das} (due 20th)\nProportional cap ({months} mo): {cap} · 20% trigger: {trigger}\nYTD revenue: {ytd} ({pct}%)\nStatus: {status}"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "MEI DAS e Limite",
+    "regionBadge": "Brasil (BR)",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Regras do MEI e Ajuda",
+    "close": "Fechar",
+    "share": "Compartilhar",
+    "shareCopied": "Link copiado.",
+    "shareFailed": "Não foi possível compartilhar ou copiar o link.",
+    "heroLabelSafe": "Margem restante no limite MEI",
+    "heroLabelOver": "Acima do teto proporcional em",
+    "subSafe": "Gatilho de 20% (retroativo): {trigger} (faltam {buffer})",
+    "subExcess20": "Excesso até 20% (+{pct}%). Desenquadra em 1º de jan + DAS complementar; faltam {buffer} para o gatilho retroativo.",
+    "subRetroactive": "Passou de 20% (+{pct}%). Desenquadramento retroativo a jan (ou abertura) no Simples Nacional (ME).",
+    "statusSafe": "Dentro do limite",
+    "statusNear": "Perto do teto (≥85%)",
+    "statusExcess20": "Excesso ≤20% (próximo ano)",
+    "statusRetroactive": "Excesso >20% (retroativo!)",
+    "capFootLabel": "Teto proporcional ({m} m.)",
+    "triggerFootLabel": "Gatilho +20%",
+    "dasFootLabel": "DAS mensal ({y})",
+    "activityLabel": "Atividade do MEI (ICMS / ISS)",
+    "actCommerce": "Comércio / Ind.",
+    "actCommerceSub": "INSS + R$ 1 ICMS",
+    "actServices": "Serviços",
+    "actServicesSub": "INSS + R$ 5 ISS",
+    "actBoth": "Comércio e Serv.",
+    "actBothSub": "INSS + R$ 6 ICMS/ISS",
+    "openingLabel": "Mês de abertura do CNPJ",
+    "openPrior": "Ano anterior ou jan (12 m. · R$ 81.000)",
+    "openM2": "Aberto em fev (11 m. · R$ 74.250)",
+    "openM3": "Aberto em mar (10 m. · R$ 67.500)",
+    "openM4": "Aberto em abr (9 m. · R$ 60.750)",
+    "openM5": "Aberto em mai (8 m. · R$ 54.000)",
+    "openM6": "Aberto em jun (7 m. · R$ 47.250)",
+    "openM7": "Aberto em jul (6 m. · R$ 40.500)",
+    "openM8": "Aberto em ago (5 m. · R$ 33.750)",
+    "openM9": "Aberto em set (4 m. · R$ 27.000)",
+    "openM10": "Aberto em out (3 m. · R$ 20.250)",
+    "openM11": "Aberto em nov (2 m. · R$ 13.500)",
+    "openM12": "Aberto em dez (1 m. · R$ 6.750)",
+    "ytdLabel": "Faturamento bruto no ano (R$)",
+    "ytdPctText": "{pct}% do teto proporcional (média R$ 6.750/mês)",
+    "bdDasLabel": "DAS-MEI mensal",
+    "bdCapLabel": "Teto proporcional",
+    "bdTriggerLabel": "Gatilho +20% (120%)",
+    "bdActionLabel": "Efeito no regime",
+    "actionOk": "Pagar DAS até dia 20",
+    "actionWarn": "Acompanhar notas de perto",
+    "actionNextYear": "DAS complementar + ME próx. ano",
+    "actionRetro": "ME retroativa + Selic",
+    "copySummary": "Copiar resumo",
+    "reset": "Reiniciar",
+    "copied": "Resumo copiado para a área de transferência.",
+    "copyFallback": "Falha ao copiar. Selecione e copie os valores da tela.",
+    "resetDone": "Valores restaurados.",
+    "undo": "Desfazer",
+    "disclaimerShort": "Simulação local apenas para referência (regras MEI Brasil 2025–2026). Não substitui orientação contábil, jurídica ou fiscal.",
+    "yearHeading": "Ano de referência (Salário Mínimo)",
+    "year2026": "2026 (R$ 1.621 · INSS 5% = R$ 81,05)",
+    "year2025": "2025 (R$ 1.518 · INSS 5% = R$ 75,90)",
+    "dasRuleNote": "O DAS-MEI mensal soma 5% do salário mínimo (INSS) + R$ 1,00 de ICMS (comércio/indústria) e/ou R$ 5,00 de ISS (serviços), com vencimento todo dia 20 pelo PGMEI ou App MEI. (MEI Caminhoneiro possui regra própria de 12% INSS e teto de R$ 251.600.)",
+    "regionHeading": "Região aplicável e aviso legal",
+    "regionNotice": "Desenvolvido exclusivamente para as regras do MEI no Brasil (BR, Lei Complementar 123/2006). O limite anual é de R$ 81.000 (R$ 6.750/mês proporcional ao mês de abertura no primeiro ano). Exceder até 20% gera desenquadramento no ano seguinte e DAS complementar na DASN-SIMEI; exceder mais de 20% gera desenquadramento retroativo a janeiro (ou abertura) com recálculo no Simples Nacional e juros Selic. Estimativa local — confirme com seu contador ou Portal do Empreendedor.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "summaryTemplate": "MEI DAS e Limite ({year})\nAtividade: {activity} · DAS mensal: {das} (dia 20)\nTeto proporcional ({months} m.): {cap} · Gatilho +20%: {trigger}\nFaturamento no ano: {ytd} ({pct}%)\nSituação: {status}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Brazil MEI (Microempreendedor Individual) regulatory constants (2025-2026).
+// Standard MEI annual cap: R$ 81,000.00 (LC 123/2006), R$ 6,750.00/month prorated by opening month.
+// 20% excess trigger: up to 120% (R$ 97,200 full year) = next-year desenquadramento + DAS complementar;
+// above 120% = retroactive desenquadramento to January 1 (or opening month) under Simples Nacional (ME).
+const MEI_ANNUAL_CAP = 81000;
+const MEI_MONTHLY_CAP = 6750;
+const EXCESS_RATIO = 1.2;
+const INSS_RATE = 0.05;
+const ICMS_TAX = 1.00;
+const ISS_TAX = 5.00;
+
+const MIN_WAGE_BY_YEAR = Object.freeze({
+  '2026': 1621.00,
+  '2025': 1518.00
+});
+
+const VALID_ACTIVITIES = Object.freeze(['commerce', 'services', 'both']);
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const activity = VALID_ACTIVITIES.includes(input.activity) ? input.activity : 'services';
+  const rawMonth = Number(input.openingMonth);
+  const openingMonth = Number.isInteger(rawMonth) && rawMonth >= 0 && rawMonth <= 12 ? rawMonth : 0;
+  const ytdRevenue = Math.round(clampNumber(input.ytdRevenue, 0, 300000, 52000) * 100) / 100;
+  const taxYear = input.taxYear === '2025' ? '2025' : '2026';
+  return { activity, openingMonth, ytdRevenue, taxYear };
+}
+
+function computeDas(activity, taxYear) {
+  const act = VALID_ACTIVITIES.includes(activity) ? activity : 'services';
+  const year = taxYear === '2025' ? '2025' : '2026';
+  const minWage = MIN_WAGE_BY_YEAR[year];
+  const inss = Math.round(minWage * INSS_RATE * 100) / 100;
+  const icms = act === 'commerce' || act === 'both' ? ICMS_TAX : 0;
+  const iss = act === 'services' || act === 'both' ? ISS_TAX : 0;
+  const total = Math.round((inss + icms + iss) * 100) / 100;
+  return { year, minWage, inss, icms, iss, total };
+}
+
+function computeMeiStatus(input = {}) {
+  const cfg = normalizeConfig(input);
+  const activeMonths = cfg.openingMonth === 0 ? 12 : 13 - cfg.openingMonth;
+  const proportionalCap = MEI_MONTHLY_CAP * activeMonths;
+  const retroactiveTrigger = Math.round(proportionalCap * EXCESS_RATIO * 100) / 100;
+
+  const headroom = Math.round((proportionalCap - cfg.ytdRevenue) * 100) / 100;
+  const excessAmount = Math.round(Math.max(0, cfg.ytdRevenue - proportionalCap) * 100) / 100;
+  const bufferTo20 = Math.round((retroactiveTrigger - cfg.ytdRevenue) * 100) / 100;
+  const utilizationPct = proportionalCap > 0 ? (cfg.ytdRevenue / proportionalCap) * 100 : 0;
+  const excessPct = proportionalCap > 0 ? (excessAmount / proportionalCap) * 100 : 0;
+
+  let status = 'safe';
+  if (cfg.ytdRevenue > retroactiveTrigger) {
+    status = 'retroactive';
+  } else if (cfg.ytdRevenue > proportionalCap) {
+    status = 'excess20';
+  } else if (cfg.ytdRevenue >= proportionalCap * 0.85) {
+    status = 'near';
+  }
+
+  const das = computeDas(cfg.activity, cfg.taxYear);
+  const monthlyPaceAvg = Math.round((proportionalCap / activeMonths) * 100) / 100;
+
+  return {
+    config: cfg,
+    activeMonths,
+    proportionalCap,
+    retroactiveTrigger,
+    headroom,
+    excessAmount,
+    bufferTo20,
+    utilizationPct,
+    excessPct,
+    status,
+    das,
+    monthlyPaceAvg
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    MEI_ANNUAL_CAP,
+    MEI_MONTHLY_CAP,
+    EXCESS_RATIO,
+    MIN_WAGE_BY_YEAR,
+    VALID_ACTIVITIES,
+    normalizeConfig,
+    computeDas,
+    computeMeiStatus
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'br-mei-das.language';
+const stateKey = 'br-mei-das.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  activity: 'services',
+  openingMonth: 0,
+  ytdRevenue: 52000,
+  taxYear: '2026'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:br-mei-das:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:br-mei-das:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:br-mei-das:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatBrl(amount, decimals = 0) {
+  const locale = currentLang() === 'pt' ? 'pt-BR' : 'en-US';
+  return 'R$ ' + Number(amount).toLocaleString(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'br-mei-das', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:br-mei-das:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:br-mei-das:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderGauge(result) {
+  const svg = el('limitSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 86;
+  const padL = 20;
+  const padR = 20;
+  const barW = W - padL - padR;
+  const barY = 34;
+  const barH = 18;
+
+  // Scale runs from 0 to 130% of proportionalCap so both 100% cap and 120% trigger are visible.
+  const maxVal = result.proportionalCap * 1.3;
+  const xOf = val => padL + Math.min(1, Math.max(0, val / maxVal)) * barW;
+
+  const xCap = xOf(result.proportionalCap);
+  const xTrigger = xOf(result.retroactiveTrigger);
+  const xYtd = xOf(result.config.ytdRevenue);
+
+  const nodes = [];
+
+  // Background track
+  nodes.push(svgEl('rect', {
+    x: padL, y: barY, width: barW, height: barH, rx: 6,
+    fill: '#ebe8dd'
+  }));
+
+  // 100%..120% tolerance band
+  nodes.push(svgEl('rect', {
+    x: xCap, y: barY, width: Math.max(1, xTrigger - xCap), height: barH,
+    fill: '#9a5b13', 'fill-opacity': 0.16
+  }));
+
+  // >120% retroactive zone
+  nodes.push(svgEl('rect', {
+    x: xTrigger, y: barY, width: Math.max(1, padL + barW - xTrigger), height: barH, rx: 4,
+    fill: '#a63429', 'fill-opacity': 0.18
+  }));
+
+  // Active YTD fill bar
+  const fillColor = result.status === 'retroactive' ? '#a63429'
+    : (result.status === 'excess20' || result.status === 'near') ? '#9a5b13'
+    : '#2f5746';
+  nodes.push(svgEl('rect', {
+    x: padL, y: barY, width: Math.max(4, xYtd - padL), height: barH, rx: 6,
+    fill: fillColor
+  }));
+
+  // 100% Cap marker line & label
+  nodes.push(svgEl('line', {
+    x1: xCap, y1: barY - 8, x2: xCap, y2: barY + barH + 8,
+    stroke: '#252f28', 'stroke-width': 2
+  }));
+  nodes.push(svgEl('text', {
+    x: xCap, y: 19, 'text-anchor': 'middle', fill: '#252f28', 'font-size': 11, 'font-weight': 700
+  }, '100% (' + formatBrl(result.proportionalCap, 0) + ')'));
+
+  // 120% Trigger marker line & label
+  nodes.push(svgEl('line', {
+    x1: xTrigger, y1: barY - 4, x2: xTrigger, y2: barY + barH + 14,
+    stroke: '#a63429', 'stroke-width': 2, 'stroke-dasharray': '3 2'
+  }));
+  nodes.push(svgEl('text', {
+    x: Math.min(W - padR, xTrigger), y: 74, 'text-anchor': 'end', fill: '#a63429', 'font-size': 11, 'font-weight': 700
+  }, '+20% (' + formatBrl(result.retroactiveTrigger, 0) + ')'));
+
+  // Bottom left 0 label
+  nodes.push(svgEl('text', {
+    x: padL, y: 74, 'text-anchor': 'start', fill: '#5b665e', 'font-size': 11
+  }, 'R$ 0'));
+
+  // YTD marker dot
+  nodes.push(svgEl('circle', {
+    cx: xYtd, cy: barY + barH / 2, r: 6,
+    fill: '#fffef9', stroke: fillColor, 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = computeMeiStatus(state);
+  state = result.config;
+
+  const pill = el('statusPill');
+  const statusLabels = {
+    safe: t.statusSafe,
+    near: t.statusNear,
+    excess20: t.statusExcess20,
+    retroactive: t.statusRetroactive
+  };
+  pill.dataset.status = result.status;
+  pill.textContent = statusLabels[result.status];
+
+  const heroLabel = el('heroLabel');
+  const headroomEl = el('headroomValue');
+  const subEl = el('limitSub');
+  if (result.headroom >= 0) {
+    heroLabel.textContent = t.heroLabelSafe;
+    headroomEl.textContent = formatBrl(result.headroom, 0);
+  } else {
+    heroLabel.textContent = t.heroLabelOver;
+    headroomEl.textContent = '+' + formatBrl(result.excessAmount, 0);
+  }
+
+  if (result.status === 'retroactive') {
+    subEl.textContent = t.subRetroactive.replace('{pct}', result.excessPct.toFixed(1));
+  } else if (result.status === 'excess20') {
+    subEl.textContent = t.subExcess20
+      .replace('{pct}', result.excessPct.toFixed(1))
+      .replace('{buffer}', formatBrl(Math.max(0, result.bufferTo20), 0));
+  } else {
+    subEl.textContent = t.subSafe
+      .replace('{trigger}', formatBrl(result.retroactiveTrigger, 0))
+      .replace('{buffer}', formatBrl(Math.max(0, result.bufferTo20), 0));
+  }
+
+  el('capFootLabel').textContent = t.capFootLabel.replace('{m}', String(result.activeMonths));
+  el('capVal').textContent = formatBrl(result.proportionalCap, 0);
+  el('triggerVal').textContent = formatBrl(result.retroactiveTrigger, 0);
+  el('dasFootLabel').textContent = t.dasFootLabel.replace('{y}', result.das.year);
+  el('dasVal').textContent = formatBrl(result.das.total, 2);
+
+  // Segmented active states
+  for (const btn of document.querySelectorAll('[data-activity]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.activity === state.activity));
+  }
+  for (const btn of document.querySelectorAll('[data-tax-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.taxYear === state.taxYear));
+  }
+
+  el('openingMonth').value = String(state.openingMonth);
+  const ytdInput = el('ytd');
+  if (document.activeElement !== ytdInput) ytdInput.value = String(Math.round(state.ytdRevenue));
+  el('ytdRange').value = String(Math.min(120000, Math.round(state.ytdRevenue)));
+  el('ytdPct').textContent = t.ytdPctText.replace('{pct}', result.utilizationPct.toFixed(1));
+
+  // Breakdown
+  el('bdDas').textContent = formatBrl(result.das.total, 2);
+  el('bdCap').textContent = formatBrl(result.proportionalCap, 0);
+  el('bdTrigger').textContent = formatBrl(result.retroactiveTrigger, 0);
+  const actionMap = {
+    safe: t.actionOk,
+    near: t.actionWarn,
+    excess20: t.actionNextYear,
+    retroactive: t.actionRetro
+  };
+  el('bdAction').textContent = actionMap[result.status];
+
+  renderGauge(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-activity]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, activity: btn.dataset.activity });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-tax-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, taxYear: btn.dataset.taxYear });
+    saveState();
+    render();
+  };
+}
+
+el('openingMonth').onchange = () => {
+  state = normalizeConfig({ ...state, openingMonth: Number(el('openingMonth').value) });
+  saveState();
+  render();
+};
+
+function updateYtd(val) {
+  state = normalizeConfig({ ...state, ytdRevenue: val });
+  saveState();
+  render();
+}
+
+el('ytdDown').onclick = () => updateYtd(Math.max(0, state.ytdRevenue - 1000));
+el('ytdUp').onclick = () => updateYtd(Math.min(300000, state.ytdRevenue + 1000));
+el('ytd').oninput = () => {
+  const v = Number(el('ytd').value);
+  if (Number.isFinite(v) && v >= 0) updateYtd(v);
+};
+el('ytd').onblur = () => { el('ytd').value = String(Math.round(state.ytdRevenue)); };
+el('ytdRange').oninput = () => updateYtd(Number(el('ytdRange').value));
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = computeMeiStatus(state);
+  const actLabel = state.activity === 'commerce' ? t.actCommerce
+    : state.activity === 'both' ? t.actBoth : t.actServices;
+  const statusLabels = {
+    safe: t.statusSafe,
+    near: t.statusNear,
+    excess20: t.statusExcess20,
+    retroactive: t.statusRetroactive
+  };
+  const text = t.summaryTemplate
+    .replace('{year}', res.das.year)
+    .replace('{activity}', actLabel)
+    .replace('{das}', formatBrl(res.das.total, 2))
+    .replace('{months}', String(res.activeMonths))
+    .replace('{cap}', formatBrl(res.proportionalCap, 0))
+    .replace('{trigger}', formatBrl(res.retroactiveTrigger, 0))
+    .replace('{ytd}', formatBrl(state.ytdRevenue, 0))
+    .replace('{pct}', res.utilizationPct.toFixed(1))
+    .replace('{status}', statusLabels[res.status]);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'br-mei-das-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
