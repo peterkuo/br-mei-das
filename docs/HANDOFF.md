@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs br-mei-das
 ## 已知限制與下一步
 - 僅涵蓋一般 MEI（R$ 81,000 上限、5% INSS）；MEI Caminhoneiro（12% INSS、R$ 251,600 上限）於「？」說明註明另案適用，不混入主介面。
 - 下一步：由「**GH 發布員**」依序完成 `gh repo create`、推送 `main`、啟用 Pages、線上驗收並投遞 `directory-queue`（帶 `data-region="BR"`）；日後轉正移除 `Beta` 前補齊全 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T01:21:23.891Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/br-mei-das（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/br-mei-das/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs br-mei-das --sync --queue` 投遞至 `webApps` 待合批收錄。
