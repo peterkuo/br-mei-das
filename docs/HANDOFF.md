@@ -58,3 +58,26 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs br-mei-das
 - **公關佇列**：已透過 `publish-app.mjs br-mei-das --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 BR-MEI-DAS-P1-001 ytd 與 ytdRange 以合法欄位值對齊，維持原步距 500，原例 150000 往左一步及反向、上下界與恢復。 未改公式。未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、9 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/br-mei-das.json。未提交、發布或獨立驗收。
+
+## v003 A 軌 `calculator-kit` 同位取代紀錄（2027-01-01）
+
+- **前導法規檢核**：`check-law-spec.mjs br-mei-das --require-r0-verified` → PASS（`R0-VERIFIED`，2 官方來源 + 5 spot checks）。
+- **單一引擎產物**：以 `docs/LAW-SPEC.md` 與 Receita Federal 官方依據撰寫 `tools/calculator-kit/descriptor.json`（涵蓋 `2025` / `2026` 半開區間 `ruleSets`：`br-mei-2025` R$ 1,518 / `br-mei-2026` R$ 1,621）與獨立手算 `tools/oracles/index.json`（32 組獨立 Oracle + R230 `amount`/`fields`/`boundaries` 探針），透過 `regional-calc.mjs --upgrade br-mei-das` 編譯安裝 `calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/*`、`tools/batch-profile.json`、`tools/batch-probes.mjs`。
+- **`calc.js` 薄轉接**：100% 委派 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)` 計算，零重複公式；匯出標準 `LAW_META`（`reviewDue: "2027-01-15"`、`timeZone: "America/Sao_Paulo"`）與 `getLawReviewNotice()` 驅動非阻斷黃條 `#lawReviewBanner`（R130/R196），`stability-lint --strict` 降為 **0 error / 0 warn**。
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：三大業態 DAS-MEI（`commerce`/`services`/`both`）、2026/2025 雙年度切換、開立月比例（0/1/2..12）、+20% 溯及轉出四段狀態、phase6 `syncAmountRange`（步距 500 對齊）、`(A)` 類 `pt`/`en`＋`#language` 置於 `?` 彈窗、R053 `#share`/`#moreApps`/`#feedback`、`br-mei-das.language`、離線單檔與 SW 快取（已納入 `calc-kit.js` 與 `calc-descriptor.js`）。
+  - `improved`：BigInt 分（centavos）精確運算、嚴格原始字串驗證與無效輸入撤回結果（`#ytdError`＋停用複製）、`br-mei-das.state.v1` ↔ `v2` 非破壞遷移與雙向無損回退鏡像（保留損壞／未來 schema 不覆寫）、`LAW_META` 與 `reviewDue` 黃條、手機端 `#limitSvg` 放大標註（`viewBox="0 0 420 96"`）與虛線間距優化。
+- **全套驗收**：
+  - 三方對拍（舊引擎 × 新引擎 × 32 獨立 Oracle）：**1,156 / 1,156 一致**、3,468 性質不變量 0 失敗、50 組變形測試全過、雙向回退演練 `ok`、6/6 領域突變攔截。
+  - `node --test tools/verify.mjs`：**23 / 23 PASS**（保留原 19 項＋新增 4 項引擎/遷移/邊界/不變量測試）。
+  - `node tools/verify-calc-app.mjs br-mei-das --require-law-spec --smoke`：**PASS**（32 Oracles、5 R230 probes、`stability-lint --strict` 0 error / 0 warn、`stability-smoke` **8/8 gates**）。
+  - 桌機 `1280×800` 與手機 `390×844` CDP 實機截圖＋`file://offline.html` 驗證：ALL PASS（0 error、0 溢位、0 SVG 裁切）；評審團 2.1 自評 **94 / 100**（0 P0 / 0 P1）。
+- **版本與發布**：延續 `v003`（對 `origin/main` 之 `v002` 正常進版），準備提交推送並投遞 `directory-queue`。

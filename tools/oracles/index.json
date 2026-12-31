@@ -1,0 +1,974 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "br-mei-das",
+  "cases": [
+    {
+      "id": "BR-2026-COMMERCE-60K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2",
+        "RFB-DAS-MEI-2026"
+      ],
+      "input": {
+        "activity": "commerce",
+        "openingMonth": "0",
+        "ytdRevenue": "60000.00"
+      },
+      "expected": {
+        "activeMonths": "12",
+        "proportionalCap": "8100000",
+        "retroactiveTrigger": "9720000",
+        "headroom": "2100000",
+        "excessAmount": "0",
+        "bufferTo20": "3720000",
+        "withinMeiCap": true,
+        "status": "safe",
+        "taxYear": "2026",
+        "minWage": "162100",
+        "inss": "8105",
+        "icms": "100",
+        "iss": "0",
+        "dasTotal": "8205"
+      },
+      "derivation": [
+        "INSS = 5% * R$ 1,621.00 = R$ 81.05 (8105 centavos)",
+        "Commerce/Industry adds R$ 1.00 ICMS (100 centavos) => DAS = R$ 82.05 (8205 centavos)",
+        "Full year cap = 12 * R$ 6,750.00 = R$ 81,000.00; R$ 60,000.00 <= R$ 81,000.00 (safe, withinMeiCap=true)"
+      ]
+    },
+    {
+      "id": "BR-2026-SERVICES-60K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2",
+        "RFB-DAS-MEI-2026"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "60000.00"
+      },
+      "expected": {
+        "inss": "8105",
+        "icms": "0",
+        "iss": "500",
+        "dasTotal": "8605",
+        "withinMeiCap": true,
+        "status": "safe"
+      },
+      "derivation": [
+        "INSS = R$ 81.05 + R$ 5.00 ISS = R$ 86.05 (8605 centavos)",
+        "R$ 60,000.00 / R$ 81,000.00 = 74.07% < 85% => safe"
+      ]
+    },
+    {
+      "id": "BR-2026-BOTH-60K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2",
+        "RFB-DAS-MEI-2026"
+      ],
+      "input": {
+        "activity": "both",
+        "openingMonth": "0",
+        "ytdRevenue": "60000.00"
+      },
+      "expected": {
+        "inss": "8105",
+        "icms": "100",
+        "iss": "500",
+        "dasTotal": "8705",
+        "withinMeiCap": true,
+        "status": "safe"
+      },
+      "derivation": [
+        "INSS = R$ 81.05 + R$ 1.00 ICMS + R$ 5.00 ISS = R$ 87.05 (8705 centavos)"
+      ]
+    },
+    {
+      "id": "BR-2026-CAP-EXACT-81K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC:S2",
+        "LC-123/2006-Art-18A"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "81000.00"
+      },
+      "expected": {
+        "headroom": "0",
+        "excessAmount": "0",
+        "bufferTo20": "1620000",
+        "withinMeiCap": true,
+        "status": "near"
+      },
+      "derivation": [
+        "Annual revenue R$ 81,000.00 equals exact MEI cap => withinMeiCap=true, headroom=0, excessAmount=0, status=near (>=85%)"
+      ]
+    },
+    {
+      "id": "BR-2026-CAP-OVER-90K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC:S2",
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "90000.00"
+      },
+      "expected": {
+        "headroom": "-900000",
+        "excessAmount": "900000",
+        "bufferTo20": "720000",
+        "withinMeiCap": false,
+        "status": "excess20"
+      },
+      "derivation": [
+        "R$ 90,000.00 exceeds R$ 81,000.00 by R$ 9,000.00 (11.11% <= 20%) => withinMeiCap=false, status=excess20, bufferTo20=R$ 7,200.00"
+      ]
+    },
+    {
+      "id": "BR-2025-COMMERCE",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Decreto-12342/2024"
+      ],
+      "input": {
+        "activity": "commerce",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2025",
+        "minWage": "151800",
+        "inss": "7590",
+        "icms": "100",
+        "iss": "0",
+        "dasTotal": "7690"
+      },
+      "derivation": [
+        "2025 min wage = R$ 1,518.00; 5% INSS = R$ 75.90 + R$ 1.00 ICMS = R$ 76.90"
+      ]
+    },
+    {
+      "id": "BR-2025-SERVICES",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Decreto-12342/2024"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2025",
+        "minWage": "151800",
+        "inss": "7590",
+        "icms": "0",
+        "iss": "500",
+        "dasTotal": "8090"
+      },
+      "derivation": [
+        "2025 min wage = R$ 1,518.00; 5% INSS = R$ 75.90 + R$ 5.00 ISS = R$ 80.90"
+      ]
+    },
+    {
+      "id": "BR-2025-BOTH",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Decreto-12342/2024"
+      ],
+      "input": {
+        "activity": "both",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2025",
+        "minWage": "151800",
+        "inss": "7590",
+        "icms": "100",
+        "iss": "500",
+        "dasTotal": "8190"
+      },
+      "derivation": [
+        "2025 min wage = R$ 1,518.00; 5% INSS = R$ 75.90 + R$ 1.00 ICMS + R$ 5.00 ISS = R$ 81.90"
+      ]
+    },
+    {
+      "id": "BR-2026-ZERO-REVENUE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LC-123/2006-Art-18A"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "0.00"
+      },
+      "expected": {
+        "headroom": "8100000",
+        "excessAmount": "0",
+        "bufferTo20": "9720000",
+        "withinMeiCap": true,
+        "status": "safe",
+        "dasTotal": "8605"
+      },
+      "derivation": [
+        "Zero gross revenue still owes fixed monthly DAS-MEI R$ 86.05 and retains full R$ 81,000.00 headroom"
+      ]
+    },
+    {
+      "id": "BR-2026-NEAR-BELOW-68849-99",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "br-mei-das/calc.js"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "68849.99"
+      },
+      "expected": {
+        "status": "safe",
+        "headroom": "1215001",
+        "withinMeiCap": true
+      },
+      "derivation": [
+        "85% of R$ 81,000.00 = R$ 68,850.00; R$ 68,849.99 is 1 centavo below => safe"
+      ]
+    },
+    {
+      "id": "BR-2026-NEAR-AT-68850",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "br-mei-das/calc.js"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "68850.00"
+      },
+      "expected": {
+        "status": "near",
+        "headroom": "1215000",
+        "withinMeiCap": true
+      },
+      "derivation": [
+        "85% of R$ 81,000.00 = R$ 68,850.00 => status switches to near"
+      ]
+    },
+    {
+      "id": "BR-2026-CAP-OVER-1-CENT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "81000.01"
+      },
+      "expected": {
+        "headroom": "-1",
+        "excessAmount": "1",
+        "bufferTo20": "1619999",
+        "withinMeiCap": false,
+        "status": "excess20"
+      },
+      "derivation": [
+        "1 centavo over R$ 81,000.00 triggers excess20 and withinMeiCap=false"
+      ]
+    },
+    {
+      "id": "BR-2026-TRIGGER-EXACT-97200",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "97200.00"
+      },
+      "expected": {
+        "headroom": "-1620000",
+        "excessAmount": "1620000",
+        "bufferTo20": "0",
+        "withinMeiCap": false,
+        "status": "excess20"
+      },
+      "derivation": [
+        "120% * R$ 81,000.00 = R$ 97,200.00 inclusive => excess20 (next-year desenquadramento), bufferTo20=0"
+      ]
+    },
+    {
+      "id": "BR-2026-TRIGGER-OVER-97200-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "97200.01"
+      },
+      "expected": {
+        "headroom": "-1620001",
+        "excessAmount": "1620001",
+        "bufferTo20": "-1",
+        "withinMeiCap": false,
+        "status": "retroactive"
+      },
+      "derivation": [
+        "1 centavo above R$ 97,200.00 triggers retroactive desenquadramento (>20%)"
+      ]
+    },
+    {
+      "id": "BR-2026-MAX-300K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "br-mei-das/calc.js"
+      ],
+      "input": {
+        "activity": "both",
+        "openingMonth": "0",
+        "ytdRevenue": "300000.00"
+      },
+      "expected": {
+        "headroom": "-21900000",
+        "excessAmount": "21900000",
+        "bufferTo20": "-20280000",
+        "withinMeiCap": false,
+        "status": "retroactive",
+        "dasTotal": "8705"
+      },
+      "derivation": [
+        "Maximum allowed input R$ 300,000.00 minus R$ 81,000.00 = R$ 219,000.00 excess"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-JAN-1",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "1",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "activeMonths": "12",
+        "proportionalCap": "8100000",
+        "retroactiveTrigger": "9720000",
+        "monthlyPaceAvg": "675000"
+      },
+      "derivation": [
+        "Opened Jan: 13 - 1 = 12 active months * R$ 6,750 = R$ 81,000"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-FEB",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "2",
+        "ytdRevenue": "50000.00"
+      },
+      "expected": {
+        "activeMonths": "11",
+        "proportionalCap": "7425000",
+        "retroactiveTrigger": "8910000",
+        "status": "safe"
+      },
+      "derivation": [
+        "Opened Feb: 11 * R$ 6,750 = R$ 74,250; 120% = R$ 89,100"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-MAR",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "3",
+        "ytdRevenue": "67500.00"
+      },
+      "expected": {
+        "activeMonths": "10",
+        "proportionalCap": "6750000",
+        "retroactiveTrigger": "8100000",
+        "status": "near",
+        "withinMeiCap": true
+      },
+      "derivation": [
+        "Opened Mar: 10 * R$ 6,750 = R$ 67,500; 120% = R$ 81,000"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-APR",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "4",
+        "ytdRevenue": "60750.01"
+      },
+      "expected": {
+        "activeMonths": "9",
+        "proportionalCap": "6075000",
+        "retroactiveTrigger": "7290000",
+        "status": "excess20",
+        "withinMeiCap": false
+      },
+      "derivation": [
+        "Opened Apr: 9 * R$ 6,750 = R$ 60,750; 120% = R$ 72,900"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-MAY",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "5",
+        "ytdRevenue": "45900.00"
+      },
+      "expected": {
+        "activeMonths": "8",
+        "proportionalCap": "5400000",
+        "retroactiveTrigger": "6480000",
+        "status": "near",
+        "withinMeiCap": true
+      },
+      "derivation": [
+        "Opened May: 8 * R$ 6,750 = R$ 54,000; 85% = R$ 45,900"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-JUN",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "6",
+        "ytdRevenue": "47250.00"
+      },
+      "expected": {
+        "activeMonths": "7",
+        "proportionalCap": "4725000",
+        "retroactiveTrigger": "5670000",
+        "status": "near"
+      },
+      "derivation": [
+        "Opened Jun: 7 * R$ 6,750 = R$ 47,250; 120% = R$ 56,700"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-JUL-45K",
+      "kind": "historical-regression",
+      "origin": "historical-regression",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2",
+        "br-mei-das/tools/verify.mjs"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "7",
+        "ytdRevenue": "45000.00"
+      },
+      "expected": {
+        "activeMonths": "6",
+        "proportionalCap": "4050000",
+        "retroactiveTrigger": "4860000",
+        "headroom": "-450000",
+        "excessAmount": "450000",
+        "bufferTo20": "360000",
+        "withinMeiCap": false,
+        "status": "excess20"
+      },
+      "derivation": [
+        "Opened Jul: 6 * R$ 6,750 = R$ 40,500; 120% = R$ 48,600; R$ 45,000 => excess20"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-AUG",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "8",
+        "ytdRevenue": "40500.01"
+      },
+      "expected": {
+        "activeMonths": "5",
+        "proportionalCap": "3375000",
+        "retroactiveTrigger": "4050000",
+        "status": "retroactive"
+      },
+      "derivation": [
+        "Opened Aug: 5 * R$ 6,750 = R$ 33,750; 120% = R$ 40,500; R$ 40,500.01 => retroactive"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-SEP",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "9",
+        "ytdRevenue": "27000.00"
+      },
+      "expected": {
+        "activeMonths": "4",
+        "proportionalCap": "2700000",
+        "retroactiveTrigger": "3240000",
+        "status": "near"
+      },
+      "derivation": [
+        "Opened Sep: 4 * R$ 6,750 = R$ 27,000; 120% = R$ 32,400"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-OCT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "10",
+        "ytdRevenue": "24300.00"
+      },
+      "expected": {
+        "activeMonths": "3",
+        "proportionalCap": "2025000",
+        "retroactiveTrigger": "2430000",
+        "status": "excess20",
+        "bufferTo20": "0"
+      },
+      "derivation": [
+        "Opened Oct: 3 * R$ 6,750 = R$ 20,250; 120% = R$ 24,300"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-NOV",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "11",
+        "ytdRevenue": "11474.99"
+      },
+      "expected": {
+        "activeMonths": "2",
+        "proportionalCap": "1350000",
+        "retroactiveTrigger": "1620000",
+        "status": "safe"
+      },
+      "derivation": [
+        "Opened Nov: 2 * R$ 6,750 = R$ 13,500; 85% = R$ 11,475.00; R$ 11,474.99 => safe"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-DEC-8200",
+      "kind": "historical-regression",
+      "origin": "historical-regression",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2",
+        "br-mei-das/tools/verify.mjs"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "12",
+        "ytdRevenue": "8200.00"
+      },
+      "expected": {
+        "activeMonths": "1",
+        "proportionalCap": "675000",
+        "retroactiveTrigger": "810000",
+        "headroom": "-145000",
+        "excessAmount": "145000",
+        "bufferTo20": "-10000",
+        "withinMeiCap": false,
+        "status": "retroactive"
+      },
+      "derivation": [
+        "Opened Dec: 1 * R$ 6,750 = R$ 6,750; 120% = R$ 8,100; R$ 8,200 => retroactive"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-DEC-EXACT-8100",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "MANUAL-SIMEI-4.2"
+      ],
+      "input": {
+        "activity": "commerce",
+        "openingMonth": "12",
+        "ytdRevenue": "8100.00"
+      },
+      "expected": {
+        "activeMonths": "1",
+        "proportionalCap": "675000",
+        "retroactiveTrigger": "810000",
+        "status": "excess20",
+        "bufferTo20": "0",
+        "dasTotal": "8205"
+      },
+      "derivation": [
+        "Opened Dec exact 120% trigger R$ 8,100.00 => excess20, bufferTo20=0"
+      ]
+    },
+    {
+      "id": "BR-2026-OPEN-DEC-NEAR-5737-50",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "br-mei-das/calc.js"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "12",
+        "ytdRevenue": "5737.50"
+      },
+      "expected": {
+        "activeMonths": "1",
+        "proportionalCap": "675000",
+        "status": "near",
+        "headroom": "101250"
+      },
+      "derivation": [
+        "Opened Dec 85% * R$ 6,750.00 = R$ 5,737.50 => near"
+      ]
+    },
+    {
+      "id": "BR-DATE-2025-12-31",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2025",
+      "evaluationDate": "2025-12-31",
+      "sourceRefs": [
+        "Decreto-12342/2024"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2025",
+        "inss": "7590",
+        "dasTotal": "8090"
+      },
+      "derivation": [
+        "Last day of 2025 ruleSet [2025-01-01, 2026-01-01) => 2025 DAS R$ 80.90"
+      ]
+    },
+    {
+      "id": "BR-DATE-2026-01-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "Decreto-12797/2025",
+        "RFB-DAS-MEI-2026"
+      ],
+      "input": {
+        "activity": "services",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2026",
+        "inss": "8105",
+        "dasTotal": "8605"
+      },
+      "derivation": [
+        "First day of 2026 ruleSet [2026-01-01, 2027-01-01) => 2026 DAS R$ 86.05"
+      ]
+    },
+    {
+      "id": "BR-DATE-2026-12-31",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-mei-2026",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "Decreto-12797/2025",
+        "RFB-DAS-MEI-2026"
+      ],
+      "input": {
+        "activity": "both",
+        "openingMonth": "0",
+        "ytdRevenue": "52000.00"
+      },
+      "expected": {
+        "taxYear": "2026",
+        "inss": "8105",
+        "dasTotal": "8705"
+      },
+      "derivation": [
+        "Last day of 2026 ruleSet => 2026 Mixed DAS R$ 87.05"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "BR-MEI-AMOUNT-001: Non-negative BRL up to R$ 300,000.00 (centavos), strict dot decimal & comma grouping",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "30000000",
+      "grouped": [
+        "52,000.50",
+        5200050
+      ],
+      "extra": [
+        [
+          "52,00",
+          null
+        ],
+        [
+          "52.000,50",
+          null
+        ],
+        [
+          "300000.01",
+          null
+        ],
+        [
+          "３００",
+          30000
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "9007199254740991",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "ytdRevenueField": {
+        "basis": "BR-MEI-FIELD-001: Invalid YTD revenue retracts headroom and recovers cleanly",
+        "field": "ytdRevenue",
+        "outputId": "headroom",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "52000.00",
+          2900000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "100.123",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "300000.01",
+            null
+          ],
+          [
+            "0",
+            8100000
+          ],
+          [
+            "52,000.00",
+            2900000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "meiCapBoundary": {
+        "basis": "BR-MEI-CAP-81K: LC 123/2006 R$ 81,000.00 annual revenue cap",
+        "field": "ytdRevenue",
+        "outputId": "withinMeiCap",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "80999.99",
+          true
+        ],
+        "at": [
+          "81000.00",
+          true
+        ],
+        "after": [
+          "81000.01",
+          false
+        ]
+      },
+      "meiExcess20Boundary": {
+        "basis": "BR-MEI-EXCESS-20-97200: 20% excess retroactive desenquadramento trigger (R$ 97,200.00)",
+        "field": "ytdRevenue",
+        "outputId": "status",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "97199.99",
+          "excess20"
+        ],
+        "at": [
+          "97200.00",
+          "excess20"
+        ],
+        "after": [
+          "97200.01",
+          "retroactive"
+        ]
+      },
+      "yearSwitchBoundary": {
+        "basis": "BR-MEI-YEAR-2025-2026: Half-open ruleSet switch between 2025 (R$ 1,518) and 2026 (R$ 1,621)",
+        "field": "ytdRevenue",
+        "outputId": "dasTotal",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31",
+            "ytdRevenue": "52000.00"
+          },
+          8090
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01",
+            "ytdRevenue": "52000.00"
+          },
+          8605
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-12-31",
+            "ytdRevenue": "52000.00"
+          },
+          8605
+        ]
+      }
+    }
+  }
+}

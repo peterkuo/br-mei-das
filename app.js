@@ -1,8 +1,9 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'br-mei-das.language';
-const stateKey = 'br-mei-das.state.v1';
+const storageKey = STORAGE_KEYS.language;
+const stateKey = STORAGE_KEYS.stateV1;
+const stateV2Key = STORAGE_KEYS.stateV2;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -10,14 +11,33 @@ const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
 const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   activity: 'services',
   openingMonth: 0,
   ytdRevenue: 52000,
   taxYear: '2026'
 });
 
-let state = loadState();
+const storageBridge = {
+  getItem(key) {
+    try {
+      if (key === stateV2Key) return localStorage.getItem(stateV2Key);
+      if (key === stateKey) return localStorage.getItem(stateKey);
+    } catch {}
+    return null;
+  },
+  setItem(key, value) {
+    try {
+      if (key === stateV2Key) localStorage.setItem(stateV2Key, value);
+      else if (key === stateKey) localStorage.setItem(stateKey, value);
+    } catch {}
+  }
+};
+
+const bootLoad = migrateAndLoadState(storageBridge, DEFAULT_STATE);
+let state = bootLoad.state;
+let writeLocked = bootLoad.lockWrites;
+let ytdDraftInvalid = false;
 let lastUndoSnapshot = null;
 let toastTimer = 0;
 
@@ -47,24 +67,22 @@ function showToast(message, options = {}) {
   }, durationMs);
 }
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
 function saveState() {
+  if (writeLocked) return;
+  const v2Payload = transformV1ToV2(state);
+  const v1Projection = projectV2ToV1(v2Payload);
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    localStorage.setItem(stateV2Key, JSON.stringify(v2Payload));
+    if (v1Projection.lossless) {
+      localStorage.setItem(stateKey, JSON.stringify(v1Projection.v1State));
+    }
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
+}
+
+function formatYtdInputValue(val) {
+  return Number.isInteger(val) ? String(val) : val.toFixed(2);
 }
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
@@ -83,6 +101,20 @@ function formatBrl(amount, decimals = 0) {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals
   });
+}
+
+function updateReviewBanner() {
+  const banner = el('lawReviewBanner');
+  if (!banner) return;
+  const notice = getLawReviewNotice();
+  if (notice && notice.due) {
+    const t = messages[currentLang()];
+    banner.textContent = t.reviewDueBanner.replace('{date}', LAW_META.reviewDue);
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
 }
 
 function translate() {
@@ -110,6 +142,7 @@ function translate() {
     const params = new URLSearchParams({ app: 'br-mei-das', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  updateReviewBanner();
   render();
 }
 
@@ -179,13 +212,13 @@ function svgEl(tag, attrs = {}, text = '') {
 function renderGauge(result) {
   const svg = el('limitSvg');
   if (!svg) return;
-  const W = 640;
-  const H = 86;
-  const padL = 20;
-  const padR = 20;
+  const W = 420;
+  const H = 96;
+  const padL = 16;
+  const padR = 16;
   const barW = W - padL - padR;
-  const barY = 34;
-  const barH = 18;
+  const barY = 36;
+  const barH = 20;
 
   // Scale runs from 0 to 130% of proportionalCap so both 100% cap and 120% trigger are visible.
   const maxVal = result.proportionalCap * 1.3;
@@ -224,32 +257,32 @@ function renderGauge(result) {
     fill: fillColor
   }));
 
-  // 100% Cap marker line & label
+  // 100% Cap marker line & mobile-legible label
   nodes.push(svgEl('line', {
     x1: xCap, y1: barY - 8, x2: xCap, y2: barY + barH + 8,
     stroke: '#252f28', 'stroke-width': 2
   }));
   nodes.push(svgEl('text', {
-    x: xCap, y: 19, 'text-anchor': 'middle', fill: '#252f28', 'font-size': 11, 'font-weight': 700
+    x: Math.min(W - padR - 62, xCap), y: 22, 'text-anchor': 'middle', fill: '#252f28', 'font-size': 13, 'font-weight': 700
   }, '100% (' + formatBrl(result.proportionalCap, 0) + ')'));
 
-  // 120% Trigger marker line & label
+  // 120% Trigger marker line & mobile-legible label
   nodes.push(svgEl('line', {
-    x1: xTrigger, y1: barY - 4, x2: xTrigger, y2: barY + barH + 14,
+    x1: xTrigger, y1: barY - 4, x2: xTrigger, y2: barY + barH + 8,
     stroke: '#a63429', 'stroke-width': 2, 'stroke-dasharray': '3 2'
   }));
   nodes.push(svgEl('text', {
-    x: Math.min(W - padR, xTrigger), y: 74, 'text-anchor': 'end', fill: '#a63429', 'font-size': 11, 'font-weight': 700
+    x: Math.min(W - padR, xTrigger + 4), y: 86, 'text-anchor': 'end', fill: '#a63429', 'font-size': 13, 'font-weight': 700
   }, '+20% (' + formatBrl(result.retroactiveTrigger, 0) + ')'));
 
   // Bottom left 0 label
   nodes.push(svgEl('text', {
-    x: padL, y: 74, 'text-anchor': 'start', fill: '#5b665e', 'font-size': 11
+    x: padL, y: 86, 'text-anchor': 'start', fill: '#5b665e', 'font-size': 12.5, 'font-weight': 600
   }, 'R$ 0'));
 
   // YTD marker dot
   nodes.push(svgEl('circle', {
-    cx: xYtd, cy: barY + barH / 2, r: 6,
+    cx: xYtd, cy: barY + barH / 2, r: 6.5,
     fill: '#fffef9', stroke: fillColor, 'stroke-width': 2.5
   }));
 
@@ -261,6 +294,44 @@ function render() {
   const t = messages[code];
   const result = computeMeiStatus(state);
   state = result.config;
+
+  // Segmented active states always stay in sync
+  for (const btn of document.querySelectorAll('[data-activity]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.activity === state.activity));
+  }
+  for (const btn of document.querySelectorAll('[data-tax-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.taxYear === state.taxYear));
+  }
+  el('openingMonth').value = String(state.openingMonth);
+  el('dasFootLabel').textContent = t.dasFootLabel.replace('{y}', result.das.year);
+  el('dasVal').textContent = formatBrl(result.das.total, 2);
+  el('bdDas').textContent = formatBrl(result.das.total, 2);
+  el('capFootLabel').textContent = t.capFootLabel.replace('{m}', String(result.activeMonths));
+  el('capVal').textContent = formatBrl(result.proportionalCap, 0);
+  el('triggerVal').textContent = formatBrl(result.retroactiveTrigger, 0);
+  el('bdCap').textContent = formatBrl(result.proportionalCap, 0);
+  el('bdTrigger').textContent = formatBrl(result.retroactiveTrigger, 0);
+
+  const ytdErr = el('ytdError');
+  const copyBtn = el('copySummary');
+  if (ytdDraftInvalid) {
+    if (ytdErr) {
+      ytdErr.textContent = t.ytdInvalid;
+      ytdErr.hidden = false;
+    }
+    el('headroomValue').textContent = '—';
+    el('limitSub').textContent = '';
+    el('ytdPct').textContent = '';
+    el('bdAction').textContent = '—';
+    if (copyBtn) copyBtn.disabled = true;
+    return;
+  }
+
+  if (ytdErr) {
+    ytdErr.hidden = true;
+    ytdErr.textContent = '';
+  }
+  if (copyBtn) copyBtn.disabled = false;
 
   const pill = el('statusPill');
   const statusLabels = {
@@ -295,30 +366,11 @@ function render() {
       .replace('{buffer}', formatBrl(Math.max(0, result.bufferTo20), 0));
   }
 
-  el('capFootLabel').textContent = t.capFootLabel.replace('{m}', String(result.activeMonths));
-  el('capVal').textContent = formatBrl(result.proportionalCap, 0);
-  el('triggerVal').textContent = formatBrl(result.retroactiveTrigger, 0);
-  el('dasFootLabel').textContent = t.dasFootLabel.replace('{y}', result.das.year);
-  el('dasVal').textContent = formatBrl(result.das.total, 2);
-
-  // Segmented active states
-  for (const btn of document.querySelectorAll('[data-activity]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.activity === state.activity));
-  }
-  for (const btn of document.querySelectorAll('[data-tax-year]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.taxYear === state.taxYear));
-  }
-
-  el('openingMonth').value = String(state.openingMonth);
   const ytdInput = el('ytd');
-  if (document.activeElement !== ytdInput) ytdInput.value = String(Math.round(state.ytdRevenue));
-  el('ytdRange').value = String(Math.min(120000, Math.round(state.ytdRevenue)));
+  if (document.activeElement !== ytdInput) ytdInput.value = formatYtdInputValue(state.ytdRevenue);
+  syncAmountRange(el('ytdRange'), state.ytdRevenue, 0, 120000, 500);
   el('ytdPct').textContent = t.ytdPctText.replace('{pct}', result.utilizationPct.toFixed(1));
 
-  // Breakdown
-  el('bdDas').textContent = formatBrl(result.das.total, 2);
-  el('bdCap').textContent = formatBrl(result.proportionalCap, 0);
-  el('bdTrigger').textContent = formatBrl(result.retroactiveTrigger, 0);
   const actionMap = {
     safe: t.actionOk,
     near: t.actionWarn,
@@ -354,21 +406,32 @@ el('openingMonth').onchange = () => {
 };
 
 function updateYtd(val) {
+  ytdDraftInvalid = false;
   state = normalizeConfig({ ...state, ytdRevenue: val });
   saveState();
   render();
 }
 
 el('ytdDown').onclick = () => updateYtd(Math.max(0, state.ytdRevenue - 1000));
-el('ytdUp').onclick = () => updateYtd(Math.min(300000, state.ytdRevenue + 1000));
+el('ytdUp').onclick = () => updateYtd(Math.min(MAX_YTD_REVENUE, state.ytdRevenue + 1000));
 el('ytd').oninput = () => {
-  const v = Number(el('ytd').value);
-  if (Number.isFinite(v) && v >= 0) updateYtd(v);
+  const parsed = parseYtdRevenueStrict(el('ytd').value);
+  if (parsed.status === 'ok') {
+    updateYtd(parsed.value);
+  } else {
+    ytdDraftInvalid = true;
+    render();
+  }
 };
-el('ytd').onblur = () => { el('ytd').value = String(Math.round(state.ytdRevenue)); };
+el('ytd').onblur = () => {
+  ytdDraftInvalid = false;
+  el('ytd').value = formatYtdInputValue(state.ytdRevenue);
+  render();
+};
 el('ytdRange').oninput = () => updateYtd(Number(el('ytdRange').value));
 
 el('copySummary').onclick = async () => {
+  if (ytdDraftInvalid) return;
   const t = messages[currentLang()];
   const res = computeMeiStatus(state);
   const actLabel = state.activity === 'commerce' ? t.actCommerce
@@ -403,6 +466,7 @@ el('copySummary').onclick = async () => {
 
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
+  ytdDraftInvalid = false;
   state = normalizeConfig(DEFAULT_STATE);
   saveState();
   render();
@@ -411,6 +475,7 @@ el('resetBtn').onclick = () => {
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
+  ytdDraftInvalid = false;
   state = normalizeConfig(lastUndoSnapshot);
   lastUndoSnapshot = null;
   saveState();
@@ -444,3 +509,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

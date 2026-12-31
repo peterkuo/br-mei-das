@@ -394,3 +394,101 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine calc.js delegates to calculator-kit and exposes LAW_META + reviewDue check', () => {
+  assert.equal(calc.LAW_META.region, 'BR');
+  assert.equal(calc.LAW_META.taxYear, 2026);
+  assert.equal(calc.LAW_META.effectiveFrom, '2026-01-01');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.ok(calc.LAW_META.authority.length > 0);
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
+
+  const before = calc.getLawReviewNotice(new Date('2027-01-15T12:00:00Z'));
+  assert.equal(before.due, false);
+  const after = calc.getLawReviewNotice(new Date('2027-01-16T12:00:00Z'));
+  assert.equal(after.due, true);
+  assert.equal(calc.computeMeiStatus({ ytdRevenue: 52000 }, { now: new Date('2027-01-16T12:00:00Z') }).das.total, 86.05);
+});
+
+test('strict ruleSet boundaries and raw-string revenue validation retract invalid inputs', () => {
+  const y2025 = calc.evaluateStrict({ activity: 'services', openingMonth: 0, ytdRevenue: '52000.00' }, { evaluationDate: '2025-12-31' });
+  assert.equal(y2025.ok, true);
+  assert.equal(y2025.ruleSetId, 'br-mei-2025');
+  assert.equal(y2025.outputs.dasTotal, 8090n);
+
+  const y2026 = calc.evaluateStrict({ activity: 'services', openingMonth: 0, ytdRevenue: '52000.00' }, { evaluationDate: '2026-01-01' });
+  assert.equal(y2026.ok, true);
+  assert.equal(y2026.ruleSetId, 'br-mei-2026');
+  assert.equal(y2026.outputs.dasTotal, 8605n);
+
+  const y2027 = calc.evaluateStrict({ activity: 'services', openingMonth: 0, ytdRevenue: '52000.00' }, { evaluationDate: '2027-01-01' });
+  assert.equal(y2027.ok, false);
+  assert.equal(y2027.reason, 'date-outside-all-rulesets');
+
+  assert.equal(calc.parseYtdRevenueStrict('52,000.50').value, 52000.5);
+  for (const bad of ['', '-1', '52.000,50', '100.123', '300000.01', 'abc']) {
+    assert.notEqual(calc.parseYtdRevenueStrict(bad).status, 'ok', 'Should reject ' + bad);
+  }
+});
+
+test('non-destructive state.v1 <-> state.v2 migration preserves corrupt/future data and rolls back losslessly', () => {
+  const makeStore = (init = {}) => {
+    const map = new Map(Object.entries(init));
+    return {
+      getItem: k => map.has(k) ? map.get(k) : null,
+      setItem: (k, v) => map.set(String(k), String(v)),
+      removeItem: k => map.delete(k)
+    };
+  };
+
+  // v1 -> v2 keeps v1 intact
+  const s1 = makeStore({
+    'br-mei-das.state.v1': JSON.stringify({ schemaVersion: 1, activity: 'both', openingMonth: 7, ytdRevenue: 45000, taxYear: '2025' })
+  });
+  const m1 = calc.migrateAndLoadState(s1);
+  assert.equal(m1.status, 'migrated');
+  assert.equal(m1.lockWrites, false);
+  assert.deepEqual(m1.state, { activity: 'both', openingMonth: 7, ytdRevenue: 45000, taxYear: '2025' });
+  assert.ok(s1.getItem('br-mei-das.state.v1') !== null);
+  assert.equal(JSON.parse(s1.getItem('br-mei-das.state.v2')).schemaVersion, 2);
+
+  // Corrupt v2 is preserved untouched (never overwritten from v1)
+  const sCorrupt = makeStore({
+    'br-mei-das.state.v1': JSON.stringify({ schemaVersion: 1, activity: 'commerce', openingMonth: 0, ytdRevenue: 1000, taxYear: '2026' }),
+    'br-mei-das.state.v2': '{corrupt'
+  });
+  const mCorrupt = calc.migrateAndLoadState(sCorrupt);
+  assert.equal(mCorrupt.status, 'corrupt-v2-preserved');
+  assert.equal(mCorrupt.lockWrites, true);
+  assert.equal(sCorrupt.getItem('br-mei-das.state.v2'), '{corrupt');
+
+  // Future schema v3 is preserved untouched
+  const futureRaw = JSON.stringify({ schemaVersion: 3, activity: 'services', openingMonth: 0, ytdRevenue: 9000, taxYear: '2026' });
+  const sFuture = makeStore({ 'br-mei-das.state.v2': futureRaw });
+  const mFuture = calc.migrateAndLoadState(sFuture);
+  assert.equal(mFuture.status, 'future-v2-preserved');
+  assert.equal(mFuture.lockWrites, true);
+  assert.equal(sFuture.getItem('br-mei-das.state.v2'), futureRaw);
+
+  // Bidirectional lossless projection v2 -> v1 -> v2
+  const v2 = calc.transformV1ToV2({ activity: 'commerce', openingMonth: 12, ytdRevenue: 6750.5, taxYear: '2025' });
+  const proj = calc.projectV2ToV1(v2);
+  assert.equal(proj.lossless, true);
+  assert.deepEqual(calc.transformV1ToV2(proj.v1State), v2);
+});
+
+test('calculator property invariants hold across representative inputs', () => {
+  for (const taxYear of ['2025', '2026']) {
+    for (const activity of ['commerce', 'services', 'both']) {
+      for (const openingMonth of [0, 1, 4, 7, 10, 12]) {
+        for (const ytdRevenue of [0, 6750, 40500, 68850, 81000, 81000.01, 97200, 97200.01, 300000]) {
+          const r = calc.computeMeiStatus({ taxYear, activity, openingMonth, ytdRevenue });
+          assert.equal(Math.round((r.headroom + r.config.ytdRevenue) * 100), Math.round(r.proportionalCap * 100));
+          assert.equal(Math.round((r.das.inss + r.das.icms + r.das.iss) * 100), Math.round(r.das.total * 100));
+          assert.equal(Math.round(r.excessAmount * 100), Math.max(0, Math.round((r.config.ytdRevenue - r.proportionalCap) * 100)));
+          assert.equal(r.withinMeiCap, r.config.ytdRevenue <= r.proportionalCap);
+        }
+      }
+    }
+  }
+});

@@ -30,6 +30,11 @@
 
 ### 關鍵決策
 - `2026-12-27`｜純內聯 SVG 儀表條（#limitSvg）｜不依賴任何外部圖表庫，離線單檔與 `file://` 零故障，並與 `#moreApps`／`#feedback` 白名單規範相容。
+- `2027-01-01`｜A 軌 `calculator-kit` 單一引擎同位取代（`v003`）｜`calc.js` 改為薄轉接層直接委派 `calc-kit.js`＋`calc-descriptor.js`，以 `ruleSets` 半開區間（`br-mei-2025` `[2025-01-01, 2026-01-01)`、`br-mei-2026` `[2026-01-01, 2027-01-01)`）承接 2025（Decreto 12.342/2024）與 2026（Decreto 12.797/2025 / Receita Federal DAS-MEI 2026）雙年度常數；保留 `LAW_META`（`reviewDue: 2027-01-15`）與非阻斷黃條 `#lawReviewBanner`；`#limitSvg` 調整為 `viewBox="0 0 420 96"` 放大手機端標註字級。
+- `2027-01-01`｜`br-mei-das.state.v1` ↔ `v2` 非破壞遷移與無損回退｜載入優先檢查 `state.v2`，若遇損壞 JSON 或未來 `schemaVersion > 2` 則鎖寫保留絕不覆寫；正常儲存時雙寫 `state.v2` 並鏡像無損 `state.v1`，確保退回舊版零遺失；`localStorage` 呼叫集中於 `app.js` 並加 `try/catch` 保護（兼顧 `history.mjs` 隔離前綴與 Safari 無痕安全）。
+
+### 踩坑提醒
+- `calculator-kit` 的 `money` 欄位 `default` 在 `descriptor.json` 須填**主單位字串**（如 `"52000.00"`），而 `min`/`max` 與 `params.*Minor` 須填**分（centavos）整數字串**（如 `"30000000"`），否則 `parseFieldInput` 會放大 100 倍並判超限。
 
 ### 🚫 故意不做／已否決方案
 - 不將 MEI Caminhoneiro（12% INSS、R$ 251,600 上限）混入主畫面分段按鈕，改於「？」說明附註，維持一般 MEI 80/20 首屏清爽。

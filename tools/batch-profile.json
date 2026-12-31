@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "BR-MEI-AMOUNT-001: Non-negative BRL up to R$ 300,000.00 (centavos), strict dot decimal & comma grouping",
+      "regional": true
+    },
+    "ytdRevenueField": {
+      "kind": "field",
+      "basis": "BR-MEI-FIELD-001: Invalid YTD revenue retracts headroom and recovers cleanly",
+      "regional": true
+    },
+    "meiCapBoundary": {
+      "kind": "boundary",
+      "basis": "BR-MEI-CAP-81K: LC 123/2006 R$ 81,000.00 annual revenue cap",
+      "regional": true
+    },
+    "meiExcess20Boundary": {
+      "kind": "boundary",
+      "basis": "BR-MEI-EXCESS-20-97200: 20% excess retroactive desenquadramento trigger (R$ 97,200.00)",
+      "regional": true
+    },
+    "yearSwitchBoundary": {
+      "kind": "boundary",
+      "basis": "BR-MEI-YEAR-2025-2026: Half-open ruleSet switch between 2025 (R$ 1,518) and 2026 (R$ 1,621)",
+      "regional": true
+    }
+  }
+}
